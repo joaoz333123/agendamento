@@ -1,121 +1,46 @@
-# Agendamento Corporativo – TZ Engenharia
+# Agendamento Corporativo — Pré-Reservas Técnicas com Anexos
 
-Aplicação full-stack para gerenciamento de pré-reservas de atendimento técnico. O fluxo combina um backend em Node.js/Express (persistência em arquivo JSON + uploads locais) e um frontend em React que valida o formulário, orquestra autenticação Google em popup e acompanha o envio de materiais.
+> Aplicação web full-stack (Node.js + React) para gerenciamento de pré-reservas de atendimentos técnicos, controle de horários concorrentes, envio de documentos em PDF/imagem e painel administrativo com autenticação Google.
 
-## Tecnologias principais
+**Status:** `MVP / Parcial`
 
-- **Backend:** Node.js 22+, Express, Multer, Day.js, async-mutex e fs-extra.
-- **Frontend:** React 18 (CRA), Axios, Styled Components e Google Identity Services.
-- **Persistência:** Arquivo `backend/data/agendamentos.json` + diretório `backend/uploads/` (ignorado no Git).
+---
 
-## Funcionalidades em destaque
+## O que você consegue fazer com esta ferramenta (Onde aplicar)
 
-- Login obrigatório via Google após preencher o formulário; a pré-reserva é enviada automaticamente assim que o usuário conclui o popup.
-- Datas e horários pré-definidos com bloqueio otimista e expiração automática em 24h.
-- Formulário validado em tempo real, incluindo máscara básica de telefone e limite de caracteres adicionais.
-- Upload único (PDF ou imagem de até 4 MB) vinculado ao agendamento, com registro do tipo e tamanho do arquivo.
-- API REST simples (`/api/dates`, `/api/slots`, `/api/reservations`, `/api/reservations/:id/upload`) com tratamento para conflitos, expirados e anexos inválidos.
+Construído para organizar o agendamento de atendimentos técnicos de engenharia com envio prévio de documentação, este modelo de pré-reserva com trava de concorrência pode ser adaptado para diversas rotinas operacionais:
 
-## Estrutura do projeto
+- **Shoppings e centros comerciais:** agendamento controlado de docas de carga e descarga, vistorias técnicas de entrega de lojas ou liberações de obras noturnas com anexo obrigatório de projetos em PDF.
+- **Consultorias de engenharia e manutenção:** marcação de visitas técnicas em campo com formulário validado e upload prévio de plantas, laudos ou fotos do local.
+- **Operações internas e serviços agendados:** reserva de salas técnicas, auditórios ou janelas de manutenção preventiva evitando conflitos quando dois solicitantes escolhem o mesmo horário.
 
-```
-backend/
-  data/agendamentos.json
-  server.js
-  uploads/               # armazenado localmente; ignorado no Git
-frontend/
-  public/
-  src/
-    api.js
-    components/
-    App.js
-checklist.md
-validacoes.md
-```
+---
 
-## Pré-requisitos
+## Principais Funcionalidades
 
-- Node.js **>= 22** e npm **>= 11** (engines definidas nos `package.json`).
-- Conta Google com autorização para criar credenciais OAuth/Web (para o Client ID).
-- Python 3.11+ apenas se optar pelo deploy estático exemplo via Flask (opcional).
+- **Reserva de horários com trava de concorrência:** evita dupla reserva no mesmo horário quando várias solicitações chegam ao mesmo tempo.
+- **Envio de documentação técnica:** aceita anexo em PDF ou imagem (até 4 MB) vinculado ao agendamento, com limpeza automática em caso de falha.
+- **Painel administrativo protegido:** login Google + JWT para a equipe de gestão acompanhar e administrar as pré-reservas.
+- **Formulário dinâmico por Markdown:** suporta leitura estruturada de checklists técnicos com salvamento automático de progresso.
 
-## Configuração rápida
+---
 
-1. **Instale dependências**
-   ```bash
-   cd backend && npm install
-   cd ../frontend && npm install
-   ```
-2. **Variáveis de ambiente do frontend**
-   Crie `frontend/.env` (ou `.env.local`) com:
-   ```ini
-   REACT_APP_GOOGLE_CLIENT_ID=seu-client-id.apps.googleusercontent.com
-   REACT_APP_API_URL=http://localhost:4000
-   ```
-   - `REACT_APP_GOOGLE_CLIENT_ID`: obtido no [Google Cloud Console](https://console.cloud.google.com/apis/credentials) (OAuth Client ID → App da Web, com `http://localhost:3000` em *Authorized JavaScript origins*).
-   - `REACT_APP_API_URL`: URL pública do backend. Pode ser omitida em desenvolvimento (padrão `http://localhost:4000`).
+## Arquitetura e Destaques Técnicos
 
-3. **Execute os servidores**
-   ```bash
-   # terminal 1
-   cd backend
-   npm start            # Porta padrão: 4000
+- **Backend Node.js/Express focado em consistência:** utiliza exclusão mútua assíncrona (`async-mutex`) ao gravar reservas no arquivo JSON, validação de token Google no servidor para administradores e tratamento de uploads com identificadores únicos.
+- **Frontend React responsivo:** valida campos em tempo real, aplica máscaras e consome a API REST separada por datas, horários, reservas e anexos.
 
-   # terminal 2
-   cd frontend
-   npm start            # Porta padrão: 3000
-   ```
+---
 
-4. **Fluxo**
-   - Acesse `http://localhost:3000`, escolha data e horário, complete o formulário e clique em “Salvar pré-reserva”. O popup do Google será exibido; ao autorizar, a reserva é enviada.
-   - Envie o material através da etapa de upload. Os arquivos ficam em `backend/uploads/` e o registro do agendamento é atualizado no JSON.
+## Como Executar (Resumo)
 
-### Scripts úteis
+1. Instale as dependências no backend e no frontend (`cd backend && npm install` e `cd frontend && npm install`).
+2. Configure as variáveis de ambiente (`REACT_APP_API_URL` e credenciais Google OAuth do painel admin).
+3. Inicie o backend (`npm start` na pasta `backend`) e o frontend (`npm start` na pasta `frontend`).
 
-| Local      | Script         | Ação                                                                 |
-| ---------- | -------------- | -------------------------------------------------------------------- |
-| backend    | `npm start`    | Inicia o servidor Express em modo produção.                          |
-| frontend   | `npm start`    | CRA em modo desenvolvimento (hot reload).                            |
-| frontend   | `npm run build`| Gera o bundle estático (para deploy).                                |
-| frontend   | `npm test`     | Executa testes padrão do CRA (se houver).                            |
+---
 
-## Endpoints expostos
+## Limitações Conhecidas e Próximos Passos
 
-| Método | Rota                               | Descrição                                                                 |
-| ------ | ---------------------------------- | ------------------------------------------------------------------------- |
-| GET    | `/api/dates`                       | Lista os próximos 10 dias úteis para agendamento.                         |
-| GET    | `/api/slots?date=YYYY-MM-DD`       | Retorna cada horário com flag `available` para a data informada.          |
-| POST   | `/api/reservations`                | Cria pré-reserva (validação de campos obrigatórios e conflito de slots).  |
-| POST   | `/api/reservations/:id/upload`     | Faz upload único (`arquivo`) e marca o agendamento como `reservado`.      |
-| GET    | `/uploads/:filename`               | Serve os arquivos armazenados (apenas localmente).                        |
-
-> **Obs.:** O backend atual persiste em arquivo e utiliza um `Mutex` para evitar condições de corrida; para produção recomenda-se mover persistência/arquivos para serviços dedicados (banco + storage).
-
-## Deploy estático do frontend (opcional)
-
-1. Gere `npm run build` dentro de `frontend/`.
-2. Sirva o diretório `build/` via o servidor de sua preferência (NGINX, Vercel, S3, etc.). Para testes rápidos, utilize o snippet Flask oferecido anteriormente:
-   ```python
-   from flask import Flask, send_from_directory
-
-   app = Flask(__name__, static_folder='build', static_url_path='')
-
-   @app.route('/')
-   def root():
-       return send_from_directory(app.static_folder, 'index.html')
-
-   @app.route('/<path:path>')
-   def assets(path):
-       return send_from_directory(app.static_folder, path)
-
-   if __name__ == '__main__':
-       app.run(host='0.0.0.0', port=8080)
-   ```
-3. Atualize `REACT_APP_API_URL` com a URL pública do backend antes de rebuildar.
-
-## Documentação complementar
-
-- `checklist.md`: macro-itens que todo release precisa validar antes de disponibilizar aos clientes.
-- `validacoes.md`: histórico das execuções manuais recentes (fluxos de reserva, upload, mensagens de erro, etc.).
-
-Mantenha ambos atualizados a cada melhoria relevante para preservar o rastro de qualidade e facilitar handoff entre times.
+- A agenda atual usa 5 datas fixas configuradas para testes (não gera automaticamente dias úteis futuros) e o login Google está ativo apenas para administradores (removido do fluxo público de clientes).
+- A regra atual de expiração em 24h precisa ser ajustada para não cancelar reservas já confirmadas, além de migrar a persistência de arquivo JSON para banco relacional e restaurar o arquivo de checklist técnico.
